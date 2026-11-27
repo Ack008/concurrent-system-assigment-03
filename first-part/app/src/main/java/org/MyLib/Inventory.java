@@ -1,4 +1,5 @@
 package org.MyLib;
+import java.util.ArrayList;
 import java.util.List;
 public class Inventory {
     private List<PDF> pdfList;
@@ -8,18 +9,47 @@ public class Inventory {
         this.subInventories = subInventories;
     }
     public Inventory(){
-        this(List.of(), List.of());
+        this(new ArrayList<>(), new ArrayList<>());
     }
-    public List<PDF> getPdfList() {
+    public synchronized List<PDF> getPdfList() {
         return pdfList;
     }
-    public List<Inventory> getSubInventories() {
+    public synchronized List<Inventory> getSubInventories() {
         return subInventories;
     }
-    public void addPdf(PDF pdf) {
+    public synchronized void addPdf(PDF pdf) {
         pdfList.add(pdf);
     }
-    public void addSubInventory(Inventory inventory) {
+    public synchronized void addSubInventory(Inventory inventory) {
         subInventories.add(inventory);
+    }
+    @Override
+    public synchronized String toString() {
+        StringBuilder result = new StringBuilder();
+        appendTo(result, 0, "Inventory");
+        return result.toString();
+    }
+
+    private void appendTo(StringBuilder result, int depth, String title) {
+        String indent = "  ".repeat(depth);
+        result.append(indent).append(title);
+
+        if (pdfList.isEmpty() && subInventories.isEmpty()) {
+            result.append(" (vuoto)");
+            return;
+        }
+
+        for (PDF pdf : pdfList) {
+            result.append(System.lineSeparator())
+                    .append(indent).append("  - ").append(pdf).append("\n");
+        }
+
+        for (int i = 0; i < subInventories.size(); i++) {
+            result.append(System.lineSeparator()).append("\n\n");
+            subInventories.get(i).appendTo(
+                    result,
+                    depth + 1,
+                    "Sotto-inventario " + (i + 1));
+        }
     }
 }

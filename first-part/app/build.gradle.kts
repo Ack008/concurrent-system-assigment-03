@@ -20,6 +20,8 @@ dependencies {
     // This dependency is used by the application.
     implementation(libs.guava)
     implementation("io.vertx:vertx-core:5.2.3")
+    implementation("org.apache.pdfbox:pdfbox:3.0.5")
+
 }
 
 testing {

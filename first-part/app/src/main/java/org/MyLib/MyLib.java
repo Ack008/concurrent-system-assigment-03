@@ -1,5 +1,5 @@
 package org.MyLib;
-import io.vertx.core.*;
+import io.vertx.core.Future;
 public interface MyLib {
-    Future<Inventory> getInventory(String path);
+    Future<Inventory> explore(String path);
 }
