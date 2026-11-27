@@ -8,7 +8,8 @@ import java.util.List;
 class VerticleWithPromise extends io.vertx.core.AbstractVerticle {
     @Override
     public void start() {
-        String path = "/home/francesco/concurrent-system/concurrent-system-assigment-03/first-part/app/src/main/resources/working-directory";
+        System.out.println("current working directory: " + System.getProperty("user.dir"));
+        String path = "src/main/resources/working-directory";
         MyLib myLib = new AsynchronousMyLib(vertx);
         myLib.explore(path).onComplete(ar -> {
             if (ar.succeeded()) {
