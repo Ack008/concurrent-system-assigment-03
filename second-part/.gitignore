@@ -6,3 +6,5 @@ build
 
 # Ignore Kotlin plugin data
 .kotlin
+# Ignore the :Zone.Identifier files that are created by Windows when downloading files from the internet
+*:Zone.Identifier
