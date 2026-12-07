@@ -6,11 +6,12 @@ import java.util.concurrent.locks.ReentrantLock;
 public class Inventory {
     private final List<PDF> pdfList;
     private final List<Inventory> subInventories;
-    private final ReentrantLock lock = new ReentrantLock();
+    private final ReentrantLock lock;
 
     public Inventory(List<PDF> pdfList, List<Inventory> subInventories) {
         this.pdfList = new ArrayList<>(pdfList);
         this.subInventories = new ArrayList<>(subInventories);
+        this.lock = new ReentrantLock();
     }
     public Inventory(){
         this(new ArrayList<>(), new ArrayList<>());

@@ -14,19 +14,10 @@ import java.net.URL;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import io.vertx.core.*;
-public class VirtualThreadsLib implements MyLib {
-    @Override 
-    public Future<Inventory> explore(String path) {
-        Promise<Inventory> promise = Promise.promise();
-        Thread.startVirtualThread(() -> {
-            try {
-                Inventory inventory = exploreBlocking(path);
-                promise.complete(inventory);
-            } catch (Exception e) {
-                promise.fail(e);    
-            }
-        });
-        return promise.future();
+public class VirtualThreadsLib  {
+    public Inventory getPFDInventory(String path) {
+        Inventory inventory = exploreBlocking(path);
+        return inventory;
     }
     private Inventory exploreBlocking(String path) {
         Path pathObj = Path.of(path);

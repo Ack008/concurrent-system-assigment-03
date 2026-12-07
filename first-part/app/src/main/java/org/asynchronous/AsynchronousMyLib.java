@@ -6,13 +6,12 @@ import io.vertx.core.Vertx;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-public class AsynchronousMyLib implements MyLib {
+public class AsynchronousMyLib  {
     private final Vertx vertx;
     public AsynchronousMyLib(Vertx vertx) {
         this.vertx = vertx;
     }
-    @Override
-    public Future<Inventory> explore(String path) {
+    public Future<Inventory> getPFDInventory(String path) {
         Inventory inventory = new Inventory();
         return vertx.fileSystem().readDir(path).compose(entries -> {
                 List<Future<?>> futures = new ArrayList<>();
@@ -20,7 +19,7 @@ public class AsynchronousMyLib implements MyLib {
                     File file = new File(subPath);
                     if (file.isDirectory()) {
                         futures.add(
-                            explore(subPath)
+                            getPFDInventory(subPath)
                             .onSuccess(inventory::addSubInventory)
                         );
                     } else if (file.isFile() && file.getName().endsWith(".pdf")) {

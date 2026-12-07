@@ -10,8 +10,8 @@ class VerticleWithPromise extends io.vertx.core.AbstractVerticle {
     public void start() {
         System.out.println("current working directory: " + System.getProperty("user.dir"));
         String path = "src/main/resources/working-directory";
-        MyLib myLib = new AsynchronousMyLib(vertx);
-        myLib.explore(path).onComplete(ar -> {
+        AsynchronousMyLib myLib = new AsynchronousMyLib(vertx);
+        myLib.getPFDInventory(path).onComplete(ar -> {
             if (ar.succeeded()) {
                 Inventory inventory = ar.result();
                 System.out.println("Inventory: " + inventory);

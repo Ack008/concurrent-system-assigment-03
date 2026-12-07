@@ -68,7 +68,7 @@ public class Controller {
                         try {
                             Thread.sleep(2000);
                         } catch (InterruptedException e) {
-                            // TODO: handle exception
+                            Thread.currentThread().interrupt();
                         }
                         File child = new File(directory, entry);
                         if(child.isDirectory()){
@@ -80,7 +80,6 @@ public class Controller {
                             emitter.onNext(new ObservableObject(PDF.fromPath(child), inventory));
                         }
                     }
-                    
                 }
                 emitter.onComplete();
             }).start();
@@ -97,7 +96,6 @@ public class Controller {
                 view.notifyAddSubInventory(inventory, parent);
            } 
         });
-
     }
 
 }
