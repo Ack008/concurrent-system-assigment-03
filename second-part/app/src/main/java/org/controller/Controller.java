@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.HashMap;
 public class Controller {
     private final View view;
+    private final Monitor monitor;
     /**
      * A class representing an observable object in the controller.
      */
@@ -39,9 +40,11 @@ public class Controller {
     /**
      * Constructor for the Controller class.
      * @param view The view to be used by the controller.
+     * @param monitor The monitor to be used by the controller.
      */
-    public Controller( View view) {
-        this.view = view; 
+    public Controller(final View view, final Monitor monitor) {
+        this.view = view;
+        this.monitor = monitor;
     }
     /**
      * Searches for PDF files in the specified root directory and its subdirectories.
@@ -59,12 +62,16 @@ public class Controller {
                 Map<String, Inventory> inventoryMap = new HashMap<>();
                 inventoryMap.put(root, new Inventory());
                 view.notifyAddInventory(inventoryMap.get(root));
-                while (!pathsQueue.isEmpty()) {
+                while (!pathsQueue.isEmpty() && !monitor.isStopRequested()) {
                     String currentPath = pathsQueue.removeFirst();
                     Inventory inventory = inventoryMap.get(currentPath);
                     File directory = new File(currentPath);
                     String[] entries = directory.list();
                     for (String entry : entries) {
+                        if (monitor.isStopRequested()) {
+                            emitter.onComplete();
+                            return;
+                        }
                         try {
                             Thread.sleep(2000);
                         } catch (InterruptedException e) {
