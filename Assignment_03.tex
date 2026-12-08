@@ -23,8 +23,8 @@
 
 \begin{document}
 \maketitle
-
-\section{Problem analysis}
+\section{Part-01}
+\subsection{Problem analysis}
 
 The goal is to build an inventory of PDF documents contained in a directory and
 its subdirectories. For each PDF, the result records its file name, absolute
@@ -45,16 +45,9 @@ not corrupt shared state. The traversal also assumes that the directory tree
 is not being modified while the scan is in progress; neither implementation
 takes a filesystem snapshot.
 
-\section{Adopted strategy}
 
-Two independent implementations are provided, each using the concurrency
-discipline it is intended to demonstrate. Both return a Vert.x
-\texttt{Future<Inventory>} and use the shared \texttt{Inventory} and
-\texttt{PDF} result types. In the current source, the interface method is named
-\texttt{explore(String path)}; this is the operation corresponding to the
-assignment's requested \texttt{getPFDInventory}.
 
-\subsection{Event-loop asynchronous programming}
+\subsubsection{Event-loop asynchronous programming}
 
 \texttt{AsynchronousMyLib} uses Vert.x. For each directory, it requests the
 directory entries through the Vert.x file-system API. It recursively starts
@@ -71,14 +64,13 @@ directory operations and PDF parsing are pending. PDF parsing is explicitly
 offloaded because it is blocking work; the worker pool and Vert.x scheduling
 rules govern when those tasks execute.
 
-\subsection{Virtual threads}
+\subsubsection{Virtual threads}
 
 \texttt{VirtualThreadsLib} uses a blocking style internally. It lists the
 entries in a directory, starts a virtual thread for each entry, and joins the
 threads before returning that directory's inventory. A child directory is
 processed recursively; a PDF file is opened with PDFBox and represented by a
-\texttt{PDF} value. The public method starts the traversal in a virtual thread
-and completes or fails a Vert.x promise with the outcome.
+\texttt{PDF} value.
 
 The traversal is written as sequential-looking code: each directory level
 waits for its child tasks with \texttt{join()}, rather than coordinating a
@@ -87,12 +79,12 @@ to be expressed directly without dedicating a platform thread to every
 blocking task. As with the event-loop version, the number of tasks created
 depends on the input tree.
 
-\section{Shared state and coordination}
+\subsection{Shared state and coordination}
 
 Both approaches add results to an \texttt{Inventory} while work may be running
 concurrently. Its lists of PDFs and sub-inventories are protected by a
-\texttt{ReentrantLock}; accessors return copies, so callers do not receive the
-mutable internal lists. This prevents concurrent additions from racing with
+\texttt{ReentrantLock}; getters return copies, so callers do not receive the
+mutable internal lists. In the virtualThread approach, this prevents concurrent additions from racing with
 one another and allows the result to be read safely after traversal completes.
 Each child directory has its own inventory, preserving the directory
 hierarchy in the final result.
@@ -111,26 +103,22 @@ tasks. Neither approach currently limits the number of tasks created for a
 large directory tree, so very broad trees may create many outstanding
 operations or virtual threads.
 
-\section{Example programs}
+\subsection{Example programs}
 
 Each implementation has a separate main program. The asynchronous example
 creates a Vert.x instance and uses \texttt{AsynchronousMyLib}; the virtual
 threads example uses \texttt{VirtualThreadsLib}. Both pass a directory path,
-then print the inventory when the returned future completes, or report a
-failure. The examples demonstrate how the operation can be consumed without
-the caller directly managing the traversal's internal work.
+then print the inventory when finished. 
 
-\section{Conclusion}
+\section{Part-02}
+The Java sources currently present in this workspace provide a partial
+inventory viewer. \texttt{Controller.searchPath} traverses directories using a
+queue, creates inventory objects, and emits PDF and subdirectory events through
+an RxJava \texttt{Observable}. \texttt{PDF.fromPath} uses PDFBox to obtain the
+page count, and \texttt{Inventory} protects its lists with a
+\texttt{ReentrantLock}. The Swing view schedules UI updates on Swing's event
+dispatch thread.
 
-The project applies two distinct concurrency strategies to the same recursive
-inventory problem. The event-loop version composes asynchronous directory
-operations and offloads blocking PDF parsing, while the virtual-thread version
-uses blocking traversal logic with one virtual thread per discovered entry and
-joins to coordinate completion. In both, synchronization around inventory
-updates is necessary because multiple tasks contribute to shared results.
-
-The code currently exposes the operation as \texttt{explore} rather than the
-specification's \texttt{getPFDInventory}; the method name should be aligned if
-the required public API name is enforced literally.
 
 \end{document}
+
