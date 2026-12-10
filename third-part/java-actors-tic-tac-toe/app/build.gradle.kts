@@ -16,9 +16,15 @@ repositories {
     mavenCentral()
 }
 
+val scalaBinaryVersion = "2.13" // Oppure "3"
+
+
 dependencies {
     // This dependency is used by the application.
     implementation(libs.guava)
+    implementation(platform("org.apache.pekko:pekko-bom_$scalaBinaryVersion:2.0.0"))
+    implementation("org.apache.pekko:pekko-actor_$scalaBinaryVersion")
+    testImplementation("org.apache.pekko:pekko-testkit_$scalaBinaryVersion")
 }
 
 testing {
@@ -40,5 +46,5 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = "org.example.App"
+    mainClass = "org.tictactoe.Main"
 }
