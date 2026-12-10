@@ -1,5 +1,4 @@
 package org.tictactoe.Messages;
-import org.tictactoe.Controller.OrganizerActor;
 import org.tictactoe.model.*;
 import org.apache.pekko.actor.ActorRef;
 public class OrganizerMessage {

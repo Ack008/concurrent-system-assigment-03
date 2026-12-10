@@ -12,7 +12,7 @@ public class PlayerTest {
         Tictactoe game = new Tictactoe();
         playMoves(game, 0, 0, 1, 0, 0, 1, 1, 1);
 
-        assertTrue(new Player(game).makeMove());
+        assertTrue(new Player(game, "Player1").makeMove());
         assertEquals('X', game.checkWinner());
     }
 
@@ -21,7 +21,7 @@ public class PlayerTest {
         Tictactoe game = new Tictactoe();
         playMoves(game, 0, 0, 1, 0, 0, 1, 1, 1, 2, 2);
 
-        assertTrue(new Player(game).makeMove());
+        assertTrue(new Player(game, "Player1" ).makeMove());
         assertEquals('O', game.checkWinner());
     }
 
@@ -30,7 +30,7 @@ public class PlayerTest {
         Tictactoe game = new Tictactoe();
         playMoves(game, 1, 0, 0, 0, 2, 1, 0, 1);
 
-        assertFalse(new Player(game).makeMove());
+        assertFalse(new Player(game, "Player1").makeMove());
         assertEquals('X', game.getBoard()[0][2]);
     }
 
@@ -39,7 +39,7 @@ public class PlayerTest {
         Tictactoe game = new Tictactoe();
         playMoves(game, 0, 0, 1, 0, 0, 1, 2, 1, 2, 2);
 
-        assertFalse(new Player(game).makeMove());
+        assertFalse(new Player(game, "Player1"  ).makeMove());
         assertEquals('O', game.getBoard()[0][2]);
     }
 
