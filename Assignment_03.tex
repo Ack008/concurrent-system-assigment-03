@@ -7,7 +7,7 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{hyperref}
-
+\usepackage{tabularx}
 \lstset{
     basicstyle=\ttfamily\small,
     columns=fullflexible,
@@ -118,7 +118,109 @@ an RxJava \texttt{Observable}. \texttt{PDF.fromPath} uses PDFBox to obtain the
 page count, and \texttt{Inventory} protects its lists with a
 \texttt{ReentrantLock}. The Swing view schedules UI updates on Swing's event
 dispatch thread.
+\section{Part-03}
+\subsection{Java-actors}
+The program runs a single-elimination Tic-Tac-Toe tournament coordinated
+by Apache Pekko actors. The value \(m\) determines the number of
+participants:
+\[
+    N = 2^m.
+\]
+In the current configuration in \texttt{Main}, \(m=3\), so there are
+eight players. The number of participants is halved in each round until
+the final.
+
+\subsubsection{Main Classes}
+
+\begin{description}
+    \item[\texttt{Main}]
+    Creates the \texttt{ActorSystem}, starts the organizer actor, and
+    sends it the message to begin the tournament.
+
+    \item[\texttt{OrganizerActor}]
+    Manages the tournament: it creates the player actors, pairs them,
+    starts their games, and collects the winners. Once all games in a
+    round are over, it organizes the next round. At the end, it announces
+    the tournament winner and shuts down the \texttt{ActorSystem}.
+
+    \item[\texttt{PlayerActor}]
+    Represents a tournament participant. It stores references to the
+    game, its opponent, and the organizer. When it receives a turn, it
+    asks \texttt{Player} to make a move. If the game continues, it passes
+    the turn to its opponent; otherwise, it reports the result or starts
+    a rematch if the game is a draw.
+
+    \item[\texttt{Player}]
+    Contains the move-selection logic. When created, it randomly selects
+    either the \texttt{RANDOM} strategy, which chooses an empty square,
+    or the \texttt{OPTIMAL} strategy, which uses Minimax to evaluate
+    possible moves.
+
+    \item[\texttt{Tictactoe}]
+    Models the board shared by the two participants. It stores the board
+    and the current player, alternates between X and O, and checks for
+    wins and draws.
+\end{description}
+
+\subsubsection{Messages Between Actors}
+
+The messages are records defined in \texttt{OrganizerMessage}. Actors
+send them asynchronously using \texttt{tell}: the sender does not wait
+for the recipient to finish processing the message.
+
+\begin{tabularx}{\textwidth}{|l|X|}
+    \hline
+    \textbf{Message} & \textbf{Purpose} \\
+    \hline
+    \texttt{StartTournamentMSG(m)}
+    & Starts the tournament. The parameter \(m\) determines the number
+      of participants, \(2^m\). \\
+    \hline
+    \texttt{InitializePlayerActorMSG(organizer)}
+    & Gives each \texttt{PlayerActor} a reference to the organizer so it
+      can report the result of its game. \\
+    \hline
+    \texttt{StartGameMSG(game, opponent)}
+    & Provides a player with the game board and a reference to its
+      opponent. Both actors receive the same game instance. \\
+    \hline
+    \texttt{PlayerMove}
+    & Signals that a player may make a move. If the game continues, that
+      player sends a new \texttt{PlayerMove} message to its opponent. \\
+    \hline
+    \texttt{PlayerWinMSG(player)}
+    & Tells the organizer which actor won the game, allowing it to
+      advance that player to the next round. \\
+    \hline
+\end{tabularx}
+
+\section{Tournament Flow}
+
+\begin{enumerate}
+    \item \texttt{Main} creates the actor system and sends
+    \texttt{StartTournamentMSG(3)} to the organizer.
+
+    \item \texttt{OrganizerActor} creates eight \texttt{PlayerActor}s and
+    sends each one an \texttt{InitializePlayerActorMSG}. It then forms
+    four pairs and sends both participants in each pair a
+    \texttt{StartGameMSG} containing the same game board.
+
+    \item The organizer sends \texttt{PlayerMove} to the first player in
+    each game. That player makes a move and, if the game is not over,
+    passes the turn to its opponent.
+
+    \item When a player wins, its actor sends \texttt{PlayerWinMSG} to
+    the organizer. The winners are paired for the next round.
+
+    \item If the board is full and there is no winner, the game is
+    replayed with a new board. The opponent makes the first move in the
+    rematch.
+
+    \item The tournament continues with four games in the first round,
+    two in the second, and one final. After the final, the organizer
+    announces the winner and shuts down the actor system.
+\end{enumerate}
+
 
 
 \end{document}
-
