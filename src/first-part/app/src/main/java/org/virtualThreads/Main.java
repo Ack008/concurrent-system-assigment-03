@@ -10,7 +10,7 @@ import io.vertx.core.Future;
 public class Main {
 
     public static void main(String args[]){
-        String path = "/home/francesco/concurrent-system/concurrent-system-assigment-03/first-part/app/src/main/resources/working-directory";
+        String path = "src/main/resources/working-directory";
         VirtualThreadsLib myLib = new VirtualThreadsLib();
         Inventory inventory = myLib.getPFDInventory(path);
         System.out.println("Inventory: " + inventory);

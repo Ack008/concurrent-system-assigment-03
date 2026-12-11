@@ -119,16 +119,20 @@ page count, and \texttt{Inventory} protects its lists with a
 \texttt{ReentrantLock}. The Swing view schedules UI updates on Swing's event
 dispatch thread.
 \section{Part-03}
-\subsection{Java-actors}
-The program runs a single-elimination Tic-Tac-Toe tournament coordinated
-by Apache Pekko actors. The value \(m\) determines the number of
+\subsection{Problem's analysis}
+In this part the goal is to implement a tournament of tic-tac-toe using actors and message passing.
+The value \(m\) determines the number of
 participants:
 \[
     N = 2^m.
 \]
-In the current configuration in \texttt{Main}, \(m=3\), so there are
-eight players. The number of participants is halved in each round until
+The number of participants is halved in each round until
 the final.
+\subsection{Java-actors}
+The program runs a single-elimination Tic-Tac-Toe tournament coordinated
+by Apache Pekko actors. 
+In the current configuration in \texttt{Main}, \(m=3\), so there are
+eight players at first. 
 
 \subsubsection{Main Classes}
 
@@ -194,7 +198,7 @@ for the recipient to finish processing the message.
     \hline
 \end{tabularx}
 
-\section{Tournament Flow}
+\subsubsection{Tournament Flow}
 
 \begin{enumerate}
     \item \texttt{Main} creates the actor system and sends
@@ -220,7 +224,91 @@ for the recipient to finish processing the message.
     two in the second, and one final. After the final, the organizer
     announces the winner and shuts down the actor system.
 \end{enumerate}
+\subsection{go version}
+The Go implementation runs a single-elimination Tic-Tac-Toe tournament.
+The parameter \(m\) determines the number of participants,
+\(N = 2^m\). In the current configuration, \(m=4\), so the tournament
+starts with sixteen players. The number of players is halved after each
+round until one remains.
 
+\subsubsection{Main Components}
+
+\begin{description}
+    \item[\texttt{main}]
+    Creates the player list and coordinates the tournament rounds. For
+    every pair of players, it starts a match and collects the winners
+    before proceeding to the next round.
+
+    \item[\texttt{disputeMatch}]
+    Creates a new game board and a channel for coordinating the two
+    players. It starts one goroutine for each player.
+
+    \item[\texttt{play}]
+    Runs a player's turn loop. A player waits for a message that permits
+    a move, makes a move using the game logic, and then either passes the
+    turn to the opponent or reports that the game has ended.
+
+    \item[\texttt{Player}]
+    Chooses a strategy when it is created: \texttt{Random}, which selects
+    an empty cell, or \texttt{Optimal}, which uses the Minimax algorithm
+    to select a move. Minimax evaluates game states sequentially within
+    the player's goroutine.
+
+    \item[\texttt{Tictactoe}]
+    Stores the board and the mark of the player whose turn it is. It
+    validates moves and checks whether the game has ended.
+\end{description}
+
+\subsubsection{Concurrency with Goroutines}
+
+Go uses goroutines as lightweight concurrent units of execution. In each
+round, \texttt{main} starts a goroutine for every match using the
+\texttt{go} keyword. Each match then starts two more goroutines, one for
+each player. Consequently, matches in the same round can progress
+concurrently, while the two players in each match take turns.
+
+The player goroutines share a pointer to the same \texttt{Tictactoe}
+instance for their match. They do not update the board simultaneously:
+an unbuffered channel, \texttt{chan MsgType}, passes a \texttt{CanMove}
+message between them. A player must receive this message before making
+a move, and sends it to the channel again to hand over the turn. This
+channel handoff coordinates access to the shared game state, so the
+players' moves occur one at a time.
+
+When a game ends, the player goroutine sends its player ID through the
+round's shared \texttt{chan string} and sends to the opponent a \texttt{Over} message, so that the opponent will stop expecting new messages since the match is over . The main goroutine receives the
+expected number of winners, one for each match, and only then creates
+the next round. This acts as a completion barrier between rounds: games
+within a round run concurrently, but the next round starts after all
+of them have reported a result.
+
+\subsubsection{Tournament Flow}
+
+\begin{enumerate}
+    \item \texttt{main} creates \(2^m\) players and pairs them for the
+    first round.
+
+    \item For each pair, \texttt{main} launches a match goroutine.
+    Each match creates a board and launches two player goroutines.
+
+    \item The player goroutines exchange \texttt{CanMove} messages over
+    their match channel. Each message grants the receiving player one
+    turn.
+
+    \item When a game ends, a player sends its ID on the shared winners
+    channel and a message to their opponent, signaling the ending of the match. The main goroutine collects one result per match.
+
+    \item After collecting all the winners, \texttt{main} pairs them for
+    the next round. The process repeats until one player remains.
+
+    \item The program prints the remaining player's ID as the tournament
+    winner.
+\end{enumerate}
+
+The channels provide both communication and synchronization: they pass
+turns between player goroutines and deliver match results to the main
+goroutine. In this implementation if a match ends in a draw, a new match goroutine will be started inside the player function and a \texttt{Over} message will be sent to the opponent 
 
 
 \end{document}
+
